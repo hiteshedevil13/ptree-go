@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -87,5 +89,29 @@ func TestFilterForest(t *testing.T) {
 	}
 	if len(node.Children) != 1 || node.Children[0].Name != "worker" {
 		t.Fatalf("unexpected subtree: %+v", node.Children)
+	}
+}
+
+func TestFilterForestDepth(t *testing.T) {
+	tree := []*Process{
+		{PID: 1, Name: "init", Children: []*Process{{PID: 2, Name: "node"}}},
+	}
+	filtered := filterForest(tree, "init", 0)
+	if len(filtered) != 1 || len(filtered[0].Children) != 0 {
+		t.Fatalf("unexpected depth result: %+v", filtered)
+	}
+}
+
+func TestRenderForest(t *testing.T) {
+	tree := []*Process{
+		{PID: 1, Name: "init", Children: []*Process{{PID: 2, Name: "node"}}},
+	}
+	var buf bytes.Buffer
+	renderForest(&buf, tree)
+	got := buf.String()
+	for _, want := range []string{"init (1)", "`- node (2)"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in %q", want, got)
+		}
 	}
 }
